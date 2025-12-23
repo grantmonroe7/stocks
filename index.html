@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantitative Stock Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .input-group input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .tooltip {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: block;
+            margin: 30px auto 0;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .analyze-btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .recommendation {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .recommendation.strong-buy {
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0,255,0,0.5);
+        }
+
+        .recommendation.buy {
+            color: #90EE90;
+        }
+
+        .recommendation.pass {
+            color: #ff6b6b;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .metric-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .metric-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .metric-value.positive {
+            color: #00c851;
+            font-weight: 700;
+        }
+
+        .metric-value.negative {
+            color: #ff4444;
+            font-weight: 700;
+        }
+
+        .reasoning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .reasoning h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .reasoning ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .reasoning li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #856404;
+        }
+
+        .reasoning li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .export-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .export-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            display: none;
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            animation: progress 2s ease-in-out;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Quantitative Stock Analyzer</h1>
+            <p>Institutional-Grade Analysis for High-Probability Trades</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <h2 style="color: #667eea; margin-bottom: 20px;">📊 Enter Stock Data</h2>
+                
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="ticker">Ticker Symbol</label>
+                        <input type="text" id="ticker" placeholder="e.g., AAPL" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="price">Current Price ($)</label>
+                        <input type="number" id="price" step="0.01" placeholder="e.g., 42.50" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="iv">Implied Volatility (IV)</label>
+                        <input type="number" id="iv" step="0.01" placeholder="e.g., 0.45" required>
+                        <span class="tooltip">Enter as decimal (45% = 0.45)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="rsi">RSI</label>
+                        <input type="number" id="rsi" min="0" max="100" placeholder="e.g., 52" required>
+                        <span class="tooltip">0-100 scale</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="volume_ratio">Volume Ratio</label>
+                        <input type="number" id="volume_ratio" step="0.1" placeholder="e.g., 2.3" required>
+                        <span class="tooltip">Current volume / Average volume</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="distance_ma">Distance from MA (%)</label>
+                        <input type="number" id="distance_ma" step="0.01" placeholder="e.g., 2" required>
+                        <span class="tooltip">% above/below 50-day MA</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="analyst_rating">Analyst Rating</label>
+                        <input type="number" id="analyst_rating" min="1" max="5" step="0.1" placeholder="e.g., 4.2" required>
+                        <span class="tooltip">1-5 scale (5 = Strong Buy)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="atr">ATR (14-day)</label>
+                        <input type="number" id="atr" step="0.01" placeholder="e.g., 1.85" required>
+                        <span class="tooltip">Average True Range</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="support">Support Level ($)</label>
+                        <input type="number" id="support" step="0.01" placeholder="e.g., 40.50" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="resistance">Resistance Level ($)</label>
+                        <input type="number" id="resistance" step="0.01" placeholder="e.g., 47.00" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="swing_low">Recent Swing Low ($)</label>
+                        <input type="number" id="swing_low" step="0.01" placeholder="e.g., 40.80" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="breakout_rate">Historical Breakout Rate</label>
+                        <input type="number" id="breakout_rate" step="0.01" min="0" max="1" placeholder="e.g., 0.65" required>
+                        <span class="tooltip">Enter as decimal (65% = 0.65)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="num_catalysts">Number of Catalysts</label>
+                        <input type="number" id="num_catalysts" min="0" placeholder="e.g., 2" required>
+                        <span class="tooltip">Meaningful catalysts identified</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="account_size">Portfolio Size ($)</label>
+                        <input type="number" id="account_size" step="100" placeholder="e.g., 50000" required>
+                    </div>
+                </div>
+
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-bar-fill"></div>
+                </div>
+
+                <button class="analyze-btn" onclick="analyzeStock()">
+                    🚀 Analyze Stock
+                </button>
+            </div>
+
+            <div class="results" id="results">
+                <!-- Results will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quantitative Analysis Engine - JavaScript Implementation
+        class StockAnalyzer {
+            constructor(ticker, price, iv) {
+                this.ticker = ticker.toUpperCase();
+                this.price = parseFloat(price);
+                this.iv = parseFloat(iv);
+            }
+
+            calculateExpectedMove(days = 7) {
+                const timeFactor = Math.sqrt(days / 365);
+                const expectedMove = this.price * this.iv * timeFactor;
+                
+                return {
+                    expectedMoveDollars: expectedMove.toFixed(2),
+                    expectedMovePercent: ((expectedMove / this.price) * 100).toFixed(2),
+                    upperBound: (this.price + expectedMove).toFixed(2),
+                    lowerBound: (this.price - expectedMove).toFixed(2),
+                    twoSigmaUpper: (this.price + (2 * expectedMove)).toFixed(2),
+                    twoSigmaLower: (this.price - (2 * expectedMove)).toFixed(2)
+                };
+            }
+
+            calculateMomentumScore(rsi, volumeRatio, distanceFromMA, analystRating) {
+                // Normalize inputs
+                const rsiNorm = rsi / 100;
+                const volumeNorm = Math.min(volumeRatio / 3, 1);
+                const maNorm = Math.max(0, Math.min((distanceFromMA / 100) + 0.1, 0.2)) / 0.2;
+                const sentimentNorm = analystRating / 5;
+
+                // Weights
+                const weights = {
+                    rsi: 0.25,
+                    volume: 0.30,
+                    priceAction: 0.25,
+                    sentiment: 0.20
+                };
+
+                const score = (
+                    weights.rsi * rsiNorm +
+                    weights.volume * volumeNorm +
+                    weights.priceAction * maNorm +
+                    weights.sentiment * sentimentNorm
+                ) * 100;
+
+                const components = {
+                    rsi: (weights.rsi * rsiNorm * 100).toFixed(2),
+                    volume: (weights.volume * volumeNorm * 100).toFixed(2),
+                    priceAction: (weights.priceAction * maNorm * 100).toFixed(2),
+                    sentiment: (weights.sentiment * sentimentNorm * 100).toFixed(2)
+                };
+
+                let signal;
+                if (score >= 75) signal = 'STRONG BUY';
+                else if (score >= 65) signal = 'BUY';
+                else if (score >= 50) signal = 'HOLD';
+                else signal = 'AVOID';
+
+                return {
+                    momentumScore: score.toFixed(2),
+                    components: components,
+                    signal: signal
+                };
+            }
+
+            calculateBreakoutProbability(historicalRate, volumeRatio, numCatalysts) {
+                const volumeMultiplier = volumeRatio - 1;
+                const catalystFactor = 0.15 * numCatalysts;
+                
+                let probability = historicalRate * (1 + volumeMultiplier * 0.3) * (1 + catalystFactor);
+                probability = Math.min(probability, 0.95);
+
+                let confidence;
+                if (probability >= 0.70) confidence = 'HIGH';
+                else if (probability >= 0.55) confidence = 'MEDIUM';
+                else confidence = 'LOW';
+
+                return {
+                    breakoutProbability: (probability * 100).toFixed(2),
+                    volumeBoost: (volumeMultiplier * 0.3 * 100).toFixed(2),
+                    catalystBoost: (catalystFactor * 100).toFixed(2),
+                    confidence: confidence
+                };
+            }
+
+            calculatePriceTargets(atr, support, resistance, swingLow) {
+                // Upside targets
+                const atrTarget = this.price + (atr * 2.5);
+                const fibTarget = this.price + ((resistance - support) * 0.618);
+                
+                const conservativeTarget = (atrTarget + fibTarget) / 2;
+                const aggressiveTarget = Math.max(atrTarget, fibTarget, resistance);
+                
+                // Downside protection
+                const stopLoss = Math.max(swingLow, this.price * 0.95, support);
+                
+                // Risk/Reward
+                const conservativeRR = (conservativeTarget - this.price) / (this.price - stopLoss);
+                const aggressiveRR = (aggressiveTarget - this.price) / (this.price - stopLoss);
+
+                return {
+                    entryPrice: this.price.toFixed(2),
+                    conservativeTarget: conservativeTarget.toFixed(2),
+                    aggressiveTarget: aggressiveTarget.toFixed(2),
+                    stopLoss: stopLoss.toFixed(2),
+                    conservativeGain: (((conservativeTarget - this.price) / this.price) * 100).toFixed(2),
+                    aggressiveGain: (((aggressiveTarget - this.price) / this.price) * 100).toFixed(2),
+                    maxLoss: (((this.price - stopLoss) / this.price) * 100).toFixed(2),
+                    conservativeRR: conservativeRR.toFixed(2),
+                    aggressiveRR: aggressiveRR.toFixed(2),
+                    meetsCriteria: conservativeRR >= 2.5
+                };
+            }
+
+            calculatePositionSize(accountSize, riskPercent, stopLoss) {
+                const riskAmount = accountSize * (riskPercent / 100);
+                const riskPerShare = this.price - stopLoss;
+                
+                if (riskPerShare <= 0) {
+                    return { error: 'Stop loss must be below entry price' };
+                }
+                
+                const shares = Math.floor(riskAmount / riskPerShare);
+                const positionValue = shares * this.price;
+                const positionPercent = (positionValue / accountSize) * 100;
+
+                return {
+                    shares: shares,
+                    positionValue: positionValue.toFixed(2),
+                    positionPercent: positionPercent.toFixed(2),
+                    riskAmount: riskAmount.toFixed(2),
+                    riskPerShare: riskPerShare.toFixed(2)
+                };
+            }
+
+            probabilityWeightedReturn(bullCase, baseCase, bearCase) {
+                const [bullProb, bullReturn] = bullCase;
+                const [baseProb, baseReturn] = baseCase;
+                const [bearProb, bearReturn] = bearCase;
+
+                const expectedReturn = (
+                    bullProb * bullReturn +
+                    baseProb * baseReturn +
+                    bearProb * bearReturn
+                );
+
+                // Kelly Criterion
+                const winProb = bullProb + baseProb;
+                const avgWin = winProb > 0 ? (bullProb * bullReturn + baseProb * baseReturn) / winProb : 0;
+                const avgLoss = Math.abs(bearReturn);
+                
+                let kellyFraction = avgWin > 0 ? (winProb * avgWin - (1 - winProb) * avgLoss) / avgWin : 0;
+                kellyFraction = Math.max(0, Math.min(kellyFraction, 0.25));
+
+                return {
+                    expectedReturn: expectedReturn.toFixed(2),
+                    bullContribution: (bullProb * bullReturn).toFixed(2),
+                    baseContribution: (baseProb * baseReturn).toFixed(2),
+                    bearContribution: (bearProb * bearReturn).toFixed(2),
+                    kellyFraction: kellyFraction.toFixed(4),
+                    recommendedAllocation: `${(kellyFraction * 100).toFixed(2)}% of portfolio`
+                };
+            }
+
+            generateFullAnalysis(data) {
+                const expectedMove = this.calculateExpectedMove();
+                const momentum = this.calculateMomentumScore(
+                    data.rsi, data.volumeRatio, data.distanceFromMA, data.analystRating
+                );
+                const breakout = this.calculateBreakoutProbability(
+                    data.breakoutRate, data.volumeRatio, data.numCatalysts
+                );
+                const targets = this.calculatePriceTargets(
+                    data.atr, data.support, data.resistance, data.swingLow
+                );
+                const positionSizing = this.calculatePositionSize(
+                    data.accountSize, 2.0, parseFloat(targets.stopLoss)
+                );
+
+                // Probability-weighted scenarios
+                const breakoutProb = parseFloat(breakout.breakoutProbability) / 100;
+                const bullProb = breakoutProb * 0.7;
+                const baseProb = breakoutProb * 0.3;
+                const bearProb = 1 - breakoutProb;
+
+                const expectedValue = this.probabilityWeightedReturn(
+                    [bullProb, parseFloat(targets.aggressiveGain)],
+                    [baseProb, parseFloat(targets.conservativeGain)],
+                    [bearProb, -parseFloat(targets.maxLoss)]
+                );
+
+                // Generate recommendation
+                const momentumScore = parseFloat(momentum.momentumScore);
+                const rrRatio = parseFloat(targets.conservativeRR);
+                const expReturn = parseFloat(expectedValue.expectedReturn);
+
+                let recommendation, confidence, reasoning;
+                
+                if (momentumScore >= 70 && rrRatio >= 2.5 && expReturn >= 7) {
+                    recommendation = 'STRONG BUY';
+                    confidence = 'HIGH';
+                    reasoning = [
+                        'Strong momentum score indicates high probability setup',
+                        'Excellent risk/reward ratio with proper stop placement',
+                        'Positive expected value across probability-weighted scenarios',
+                        'High breakout probability based on volume and catalysts'
+                    ];
+                } else if (momentumScore >= 60 && rrRatio >= 2.0 && expReturn >= 5) {
+                    recommendation = 'BUY';
+                    confidence = 'MEDIUM';
+                    reasoning = [
+                        'Decent momentum score suggests reasonable setup',
+                        'Acceptable risk/reward ratio',
+                        'Moderately positive expected value'
+                    ];
+                } else {
+                    recommendation = 'PASS';
+                    confidence = 'LOW';
+                    reasoning = [
+                        'Does not meet minimum criteria for high-probability trade',
+                        momentumScore < 60 ? 'Momentum score below threshold' : '',
+                        rrRatio < 2.0 ? 'Risk/reward ratio insufficient' : '',
+                        expReturn < 5 ? 'Expected return too low' : ''
+                    ].filter(r => r !== '');
+                }
+
+                return {
+                    ticker: this.ticker,
+                    currentPrice: this.price.toFixed(2),
+                    analysisDate: new Date().toLocaleString(),
+                    expectedMove: expectedMove,
+                    momentum: momentum,
+                    breakout: breakout,
+                    targets: targets,
+                    positionSizing: positionSizing,
+                    expectedValue: expectedValue,
+                    recommendation: {
+                        action: recommendation,
+                        confidence: confidence,
+                        reasoning: reasoning
+                    }
+                };
+            }
+        }
+
+        function analyzeStock() {
+            // Show progress bar
+            const progressBar = document.getElementById('progressBar');
+            progressBar.classList.add('active');
+
+            // Gather all inputs
+            const data = {
+                ticker: document.getElementById('ticker').value,
+                price: document.getElementById('price').value,
+                iv: document.getElementById('iv').value,
+                rsi: parseFloat(document.getElementById('rsi').value),
+                volumeRatio: parseFloat(document.getElementById('volume_ratio').value),
+                distanceFromMA: parseFloat(document.getElementById('distance_ma').value),
+                analystRating: parseFloat(document.getElementById('analyst_rating').value),
+                atr: parseFloat(document.getElementById('atr').value),
+                support: parseFloat(document.getElementById('support').value),
+                resistance: parseFloat(document.getElementById('resistance').value),
+                swingLow: parseFloat(document.getElementById('swing_low').value),
+                breakoutRate: parseFloat(document.getElementById('breakout_rate').value),
+                numCatalysts: parseInt(document.getElementById('num_catalysts').value),
+                accountSize: parseFloat(document.getElementById('account_size').value)
+            };
+
+            // Validate inputs
+            if (Object.values(data).some(val => val === '' || isNaN(val))) {
+                alert('Please fill in all fields with valid numbers');
+                progressBar.classList.remove('active');
+                return;
+            }
+
+            // Simulate processing time
+            setTimeout(() => {
+                // Create analyzer and run analysis
+                const analyzer = new StockAnalyzer(data.ticker, data.price, data.iv);
+                const analysis = analyzer.generateFullAnalysis(data);
+
+                // Display results
+                displayResults(analysis);
+                
+                // Hide progress bar
+                progressBar.classList.remove('active');
+            }, 2000);
+        }
+
+        function displayResults(analysis) {
+            const resultsDiv = document.getElementById('results');
+            
+            const recClass = analysis.recommendation.action.toLowerCase().replace(' ', '-');
+            
+            const html = `
+                <div class="results-header">
+                    <h2>${analysis.ticker}</h2>
+                    <div class="recommendation ${recClass}">
+                        ${analysis.recommendation.action}
+                    </div>
+                    <p>Confidence: ${analysis.recommendation.confidence}</p>
+                    <p style="opacity: 0.8; margin-top: 10px;">Analysis Date: ${analysis.analysisDate}</p>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>📈 Expected Move (7-Day)</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Expected Move:</span>
+                            <span class="metric-value">$${analysis.expectedMove.expectedMoveDollars} (${analysis.expectedMove.expectedMovePercent}%)</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Upper Bound:</span>
+                            <span class="metric-value positive">$${analysis.expectedMove.upperBound}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Lower Bound:</span>
+                            <span class="metric-value negative">$${analysis.expectedMove.lowerBound}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">2σ Range:</span>
+                            <span class="metric-value">$${analysis.expectedMove.twoSigmaLower} - $${analysis.expectedMove.twoSigmaUpper}</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>⚡ Momentum Analysis</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Momentum Score:</span>
+                            <span class="metric-value ${parseFloat(analysis.momentum.momentumScore) >= 70 ? 'positive' : ''}">${analysis.momentum.momentumScore}/100</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Signal:</span>
+                            <span class="metric-value">${analysis.momentum.signal}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">RSI Component:</span>
+                            <span class="metric-value">${analysis.momentum.components.rsi}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Volume Component:</span>
+                            <span class="metric-value">${analysis.momentum.components.volume}</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🎯 Breakout Probability</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Probability:</span>
+                            <span class="metric-value ${parseFloat(analysis.breakout.breakoutProbability) >= 60 ? 'positive' : ''}">${analysis.breakout.breakoutProbability}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Confidence:</span>
+                            <span class="metric-value">${analysis.breakout.confidence}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Volume Boost:</span>
+                            <span class="metric-value">+${analysis.breakout.volumeBoost}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Catalyst Boost:</span>
+                            <span class="metric-value">+${analysis.breakout.catalystBoost}%</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>💰 Price Targets</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Entry Price:</span>
+                            <span class="metric-value">$${analysis.targets.entryPrice}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Conservative Target:</span>
+                            <span class="metric-value positive">$${analysis.targets.conservativeTarget} (+${analysis.targets.conservativeGain}%)</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Aggressive Target:</span>
+                            <span class="metric-value positive">$${analysis.targets.aggressiveTarget} (+${analysis.targets.aggressiveGain}%)</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Stop Loss:</span>
+                            <span class="metric-value negative">$${analysis.targets.stopLoss} (-${analysis.targets.maxLoss}%)</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Risk/Reward:</span>
+                            <span class="metric-value ${parseFloat(analysis.targets.conservativeRR) >= 2.5 ? 'positive' : 'negative'}">${analysis.targets.conservativeRR}:1</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>📊 Expected Value</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Weighted Return:</span>
+                            <span class="metric-value ${parseFloat(analysis.expectedValue.expectedReturn) >= 7 ? 'positive' : ''}">${analysis.expectedValue.expectedReturn}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Bull Contribution:</span>
+                            <span class="metric-value">+${analysis.expectedValue.bullContribution}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Base Contribution:</span>
+                            <span class="metric-value">+${analysis.expectedValue.baseContribution}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Bear Contribution:</span>
+                            <span class="metric-value">${analysis.expectedValue.bearContribution}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Kelly Fraction:</span>
+                            <span class="metric-value">${analysis.expectedValue.kellyFraction}</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>💼 Position Sizing</h3>
+                        <div class="metric-row">
+                            <span class="metric-label">Recommended Shares:</span>
+                            <span class="metric-value">${analysis.positionSizing.shares}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Position Value:</span>
+                            <span class="metric-value">$${analysis.positionSizing.positionValue}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Portfolio %:</span>
+                            <span class="metric-value">${analysis.positionSizing.positionPercent}%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Risk Amount:</span>
+                            <span class="metric-value">$${analysis.positionSizing.riskAmount}</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Risk Per Share:</span>
+                            <span class="metric-value">$${analysis.positionSizing.riskPerShare}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="reasoning">
+                    <h3>💡 Analysis Reasoning</h3>
+                    <ul>
+                        ${analysis.recommendation.reasoning.map(reason => `<li>${reason}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <button class="export-btn" onclick="exportAnalysis()">📥 Export Analysis as PDF</button>
+            `;
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+            
+            // Scroll to results
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            // Store analysis for export
+            window.currentAnalysis = analysis;
+        }
+
+        function exportAnalysis() {
+            if (!window.currentAnalysis) {
+                alert('No analysis to export');
+                return;
+            }
+
+            const analysis = window.currentAnalysis;
+            
+            // Create formatted text export
+            let exportText = `
+QUANTITATIVE STOCK ANALYSIS REPORT
+===========================================
+Ticker: ${analysis.ticker}
+Current Price: $${analysis.currentPrice}
+Analysis Date: ${analysis.analysisDate}
+
+RECOMMENDATION: ${analysis.recommendation.action}
+Confidence: ${analysis.recommendation.confidence}
+
+EXPECTED MOVE (7-DAY):
+- Expected Move: $${analysis.expectedMove.expectedMoveDollars} (${analysis.expectedMove.expectedMovePercent}%)
+- Upper Bound: $${analysis.expectedMove.upperBound}
+- Lower Bound: $${analysis.expectedMove.lowerBound}
+
+MOMENTUM ANALYSIS:
+- Momentum Score: ${analysis.momentum.momentumScore}/100
+- Signal: ${analysis.momentum.signal}
+
+BREAKOUT PROBABILITY:
+- Probability: ${analysis.breakout.breakoutProbability}%
+- Confidence: ${analysis.breakout.confidence}
+
+PRICE TARGETS:
+- Entry: $${analysis.targets.entryPrice}
+- Conservative Target: $${analysis.targets.conservativeTarget} (+${analysis.targets.conservativeGain}%)
+- Aggressive Target: $${analysis.targets.aggressiveTarget} (+${analysis.targets.aggressiveGain}%)
+- Stop Loss: $${analysis.targets.stopLoss} (-${analysis.targets.maxLoss}%)
+- Risk/Reward: ${analysis.targets.conservativeRR}:1
+
+EXPECTED VALUE:
+- Weighted Return: ${analysis.expectedValue.expectedReturn}%
+- Kelly Allocation: ${analysis.expectedValue.recommendedAllocation}
+
+POSITION SIZING:
+- Shares: ${analysis.positionSizing.shares}
+- Position Value: $${analysis.positionSizing.positionValue}
+- Portfolio %: ${analysis.positionSizing.positionPercent}%
+- Risk Amount: $${analysis.positionSizing.riskAmount}
+
+REASONING:
+${analysis.recommendation.reasoning.map(r => `- ${r}`).join('\n')}
+            `;
+
+            // Create download
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${analysis.ticker}_analysis_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
